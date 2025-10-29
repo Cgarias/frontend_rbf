@@ -14,9 +14,9 @@ export default function DatasetInfoCard({ datasetInfo }: { datasetInfo?: Dataset
 
     return (
         <motion.div
-            className="card p-4 mt-6 bg-gray-50 rounded shadow-sm"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
+            className="card p-4 mt-6 bg-gray-50 rounded shadow-sm"
         >
             <h3 className="text-lg font-medium mb-2">Información del Dataset</h3>
             <div className="text-sm text-gray-600 space-y-1">

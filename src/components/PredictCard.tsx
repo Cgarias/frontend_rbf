@@ -25,7 +25,12 @@ export default function PredictCard() {
 
 
     return (
-        <motion.section id="predict" className="card mt-6" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.section
+            id="predict"
+            className="card mt-6"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+        >
             <h2 className="text-lg font-medium">Simulación / Predicción</h2>
             <p className="text-sm text-gray-500 mt-1">Introduce los valores de entrada en el mismo orden que el dataset (separados por comas).</p>
 
