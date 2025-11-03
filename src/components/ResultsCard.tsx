@@ -20,7 +20,6 @@ interface ResultsCardProps {
   results?: any
 }
 
-// Tipos para las gráficas
 interface ErrorData {
   name: string
   EG: number
@@ -35,29 +34,39 @@ interface ScatterData {
 export default function ResultsCard({ results }: ResultsCardProps) {
   if (!results) return null
 
-  // --- Datos para Error vs Optimal ---
+  const metrics = results.metrics || { train: {}, test: {} }
+  const config = results.config || {}
+  const graphs = results.graphs || { train: {}, test: {} }
+
   const errorData: ErrorData[] = [
-    { name: 'Entrenamiento', EG: results.metrics.train.EG, Optimal: results.config.optimal_error },
-    { name: 'Prueba', EG: results.metrics.test.EG, Optimal: results.config.optimal_error },
+    {
+      name: 'Entrenamiento',
+      EG: metrics.train?.EG,
+      Optimal: config.optimal_error,
+    },
+    {
+      name: 'Prueba',
+      EG: metrics.test?.EG,
+      Optimal: config.optimal_error,
+    },
   ]
 
-  // --- Datos para Scatter Yd vs Yr ---
   const trainScatter: ScatterData[] =
-    results.graphs?.train?.Yd?.map((y: number, i: number) => ({
+    graphs.train?.Yd?.map((y: number, i: number) => ({
       x: y,
-      y: results.graphs.train.Yr[i],
+      y: graphs.train.Yr[i],
     })) || []
 
   const testScatter: ScatterData[] =
-    results.graphs?.test?.Yd?.map((y: number, i: number) => ({
+    graphs.test?.Yd?.map((y: number, i: number) => ({
       x: y,
-      y: results.graphs.test.Yr[i],
+      y: graphs.test.Yr[i],
     })) || []
 
   return (
     <motion.section
       id="results"
-      className="card mt-6 p-6 bg-white shadow-md rounded-lg"
+      className="p-6 bg-white dark:bg-gray-900 rounded-2xl shadow-md border border-gray-200 dark:border-gray-700"
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
     >
@@ -66,34 +75,45 @@ export default function ResultsCard({ results }: ResultsCardProps) {
         Métricas y artefactos generados por el servidor.
       </p>
 
-      {/* Métricas Train */}
-      <div className="mt-4 grid grid-cols-3 gap-4">
-        <MetricCard label="EG" value={results.metrics.train.EG} />
-        <MetricCard label="MAE" value={results.metrics.train.MAE} />
-        <MetricCard label="RMSE" value={results.metrics.train.RMSE} />
+      {/* Indicador de convergencia */}
+      <div className="mt-4 flex gap-3 flex-wrap">
+        <ConvergenceBadge
+          label="Entrenamiento"
+          converged={metrics.train?.converged}
+        />
+        <ConvergenceBadge
+          label="Prueba"
+          converged={metrics.test?.converged}
+        />
       </div>
 
-      {/* Métricas Test */}
+      {/* Métricas */}
       <div className="mt-4 grid grid-cols-3 gap-4">
-        <MetricCard label="EG (Test)" value={results.metrics.test.EG} />
-        <MetricCard label="MAE (Test)" value={results.metrics.test.MAE} />
-        <MetricCard label="RMSE (Test)" value={results.metrics.test.RMSE} />
+        <MetricCard label="EG" value={metrics.train?.EG} />
+        <MetricCard label="MAE" value={metrics.train?.MAE} />
+        <MetricCard label="RMSE" value={metrics.train?.RMSE} />
       </div>
 
-      {/* Yd vs Yr con componente Chart.js */}
+      <div className="mt-4 grid grid-cols-3 gap-4">
+        <MetricCard label="EG (Test)" value={metrics.test?.EG} />
+        <MetricCard label="MAE (Test)" value={metrics.test?.MAE} />
+        <MetricCard label="RMSE (Test)" value={metrics.test?.RMSE} />
+      </div>
+
+      {/* Gráfica Yd vs Yr */}
       {results.graphs && (
         <div className="mt-6">
           <h3 className="font-medium mb-2">Yd vs Yr (Entrenamiento y Prueba)</h3>
           <YrVsYdChart
-            trainYd={results.graphs.train.Yd || []}
-            trainYr={results.graphs.train.Yr || []}
-            testYd={results.graphs.test.Yd || []}
-            testYr={results.graphs.test.Yr || []}
+            trainYd={graphs.train?.Yd || []} // 👈 Acceso seguro
+            trainYr={graphs.train?.Yr || []}
+            testYd={graphs.test?.Yd || []}
+            testYr={graphs.test?.Yr || []}
           />
         </div>
       )}
 
-      {/* Error vs Optimal */}
+      {/* Error vs Óptimo */}
       <div className="mt-6 h-64">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={errorData}>
@@ -108,7 +128,7 @@ export default function ResultsCard({ results }: ResultsCardProps) {
         </ResponsiveContainer>
       </div>
 
-      {/* Scatter Yd vs Yr */}
+      {/* Scatter */}
       <div className="mt-6 h-64">
         <ResponsiveContainer width="100%" height="100%">
           <ScatterChart>
@@ -116,48 +136,39 @@ export default function ResultsCard({ results }: ResultsCardProps) {
             <XAxis type="number" dataKey="x" name="Yd" />
             <YAxis type="number" dataKey="y" name="Yr" />
             <Tooltip cursor={{ strokeDasharray: '3 3' }} />
-            <Legend />
             <Scatter name="Train" data={trainScatter} fill="#8884d8" />
             <Scatter name="Test" data={testScatter} fill="#82ca9d" />
           </ScatterChart>
         </ResponsiveContainer>
       </div>
-
-      {/* Archivos guardados */}
-      {results.saved_files && (
-        <div className="mt-6">
-          <h3 className="font-medium">Archivos guardados</h3>
-          <ul className="list-disc ml-6 mt-2 text-sm text-gray-700">
-            {results.saved_files.map((f: string) => (
-              <li key={f}>
-                <a className="underline" href={f} target="_blank" rel="noreferrer">
-                  {f.split('/').pop()}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {/* Mapeos de etiquetas */}
-      {results.label_mappings && (
-        <div className="mt-6">
-          <h3 className="font-medium">Mapeos de etiquetas</h3>
-          <pre className="text-xs overflow-auto p-2 bg-gray-50 rounded mt-2">
-            {JSON.stringify(results.label_mappings, null, 2)}
-          </pre>
-        </div>
-      )}
     </motion.section>
   )
 }
 
-// Componente auxiliar para tarjetas de métricas
-function MetricCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="p-4 bg-gray-50 rounded text-center">
-      <div className="text-sm text-gray-500">{label}</div>
-      <div className="text-xl font-semibold">{value?.toFixed(4) ?? '—'}</div>
-    </div>
-  )
-}
+/* 🔹 Tarjeta de métrica */
+const MetricCard = ({ label, value }: { label: string; value: number }) => (
+  <div className="p-3 bg-gray-100 dark:bg-gray-800 rounded-lg text-center border border-gray-300 dark:border-gray-700">
+    <p className="text-sm text-gray-600 dark:text-gray-400">{label}</p>
+    <p className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+      {value !== undefined && value !== null ? value.toFixed(4) : '—'}
+    </p>
+  </div>
+)
+
+/* 🔹 Indicador de convergencia */
+const ConvergenceBadge = ({
+  label,
+  converged,
+}: {
+  label: string
+  converged: boolean
+}) => (
+  <div
+    className={`px-4 py-1 rounded-full text-sm font-medium ${converged
+      ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+      : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
+      }`}
+  >
+    {label}: {converged ? 'Convergió ✅' : 'No Convergió ❌'}
+  </div>
+)
